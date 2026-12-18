@@ -1,0 +1,57 @@
+{
+  "version": "1.1.0",
+  "documents": [
+    {
+      "filename": "invoice_digital_multipage.pdf",
+      "expected_status": "completed",
+      "expected_needs_review": false,
+      "expected_fields": {
+        "invoice_number": "INV-5001",
+        "supplier_name": "Meghna Enterprise",
+        "currency": "BDT"
+      }
+    },
+    {
+      "filename": "invoices_multisheet.xlsx",
+      "expected_status": "completed",
+      "expected_needs_review": true,
+      "expected_fields": {
+        "currency": "BDT"
+      }
+    },
+    {
+      "filename": "invoice_poor_quality.jpg",
+      "expected_status": "completed",
+      "expected_needs_review": true,
+      "expected_fields": {
+        "supplier_name": "Bengal Cloud Services"
+      }
+    },
+    {
+      "filename": "corrupted_invoice.pdf",
+      "expected_status": "failed",
+      "expected_needs_review": true,
+      "expected_fields": {}
+    }
+  ],
+  "queries": [
+    {
+      "query": "Bengal Cloud Services",
+      "mode": "semantic",
+      "expected_top1": "invoice_poor_quality.jpg",
+      "forbidden_docs": ["corrupted_invoice.pdf"]
+    },
+    {
+      "query": "INV-5001 Meghna Enterprise",
+      "mode": "hybrid",
+      "expected_top1": "invoice_digital_multipage.pdf",
+      "forbidden_docs": ["corrupted_invoice.pdf"]
+    },
+    {
+      "query": "Server Rack Mount UPS Battery",
+      "mode": "hybrid",
+      "expected_top1": "invoice_digital_multipage.pdf",
+      "forbidden_docs": ["corrupted_invoice.pdf"]
+    }
+  ]
+}

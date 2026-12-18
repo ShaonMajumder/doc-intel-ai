@@ -1,0 +1,2 @@
+invoice_number,invoice_date,supplier_name,customer_name,subtotal,tax,total,currency
+INV-5003,2026-12-11,Jamuna Traders,Dhaka Retail Corp,500.00,75.00,700.00,USD

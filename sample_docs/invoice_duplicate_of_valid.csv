@@ -1,0 +1,2 @@
+invoice_number,invoice_date,supplier_name,customer_name,subtotal,tax,total,currency
+INV-5001,2026-12-10,Meghna Enterprise Ltd,Dhaka Retail Corp,1000.00,150.00,1150.00,USD

@@ -1,0 +1,1379 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Document Intelligence System</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #0b1120;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --ok-fg: #86efac;
+      --warn-bg: rgba(245, 158, 11, 0.18);
+      --warn-fg: #fcd34d;
+      --err-bg: rgba(239, 68, 68, 0.18);
+      --err-fg: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(59, 130, 246, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(14, 165, 233, 0.08), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3.5rem;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: #cbd5e1;
+      font-size: 0.85rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    .dot.busy {
+      background: #f59e0b;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.2);
+    }
+
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 124px;
+      border: 2px dashed #475569;
+      border-radius: 14px;
+      background: #111827;
+      padding: 1.5rem;
+      text-align: center;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: translateY(-1px);
+    }
+
+    .sr-file-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .drop-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .drop-sub {
+      margin-top: 0.35rem;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .staged-bar {
+      display: none;
+      margin-top: 0.9rem;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .staged-bar.visible {
+      display: flex;
+    }
+
+    .upload-progress {
+      display: none;
+      margin-top: 0.75rem;
+      padding: 0.7rem 1rem;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .upload-progress.visible {
+      display: block;
+    }
+
+    .progress-track {
+      margin-top: 0.45rem;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+
+    .staged-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    .chip {
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: #e2e8f0;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    button,
+    input,
+    select {
+      font-family: inherit;
+    }
+
+    button,
+    a.btn-link {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 0.5rem 0.9rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: #cbd5e1;
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: #1e293b;
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.28);
+      color: #fff;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 1.75rem 0 0.75rem;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .search-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      padding: 0.8rem 0.95rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .search-toolbar input[type="search"],
+    .search-toolbar select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 0.52rem 0.75rem;
+      font-size: 0.88rem;
+    }
+
+    .search-toolbar input[type="search"] {
+      flex: 1 1 280px;
+      min-width: 210px;
+    }
+
+    .search-toolbar input[type="search"]:focus,
+    .search-toolbar select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .search-meta {
+      margin: 0 0 0.65rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .score-pill {
+      display: inline-block;
+      padding: 0.16rem 0.5rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #93c5fd;
+      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 0.78rem 1rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr.active-row {
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge.completed {
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+    }
+
+    .badge.queued,
+    .badge.processing {
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+    }
+
+    .badge.failed {
+      background: var(--err-bg);
+      color: var(--err-fg);
+    }
+
+    .stage-sub {
+      display: block;
+      margin-top: 0.22rem;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    @keyframes stepPulseBlue {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55), 0 0 12px rgba(59, 130, 246, 0.35);
+      }
+
+      50% {
+        box-shadow: 0 0 0 5px rgba(59, 130, 246, 0), 0 0 18px rgba(59, 130, 246, 0.6);
+      }
+    }
+
+    @keyframes stepPulseGreen {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4), 0 0 12px rgba(34, 197, 94, 0.28);
+      }
+
+      50% {
+        box-shadow: 0 0 0 4px rgba(34, 197, 94, 0), 0 0 16px rgba(34, 197, 94, 0.48);
+      }
+    }
+
+    @keyframes stepPulseRed {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5), 0 0 12px rgba(239, 68, 68, 0.3);
+      }
+
+      50% {
+        box-shadow: 0 0 0 5px rgba(239, 68, 68, 0), 0 0 18px rgba(239, 68, 68, 0.55);
+      }
+    }
+
+    .stepper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.48rem;
+      margin: 0.85rem 0 0.55rem;
+      padding: 0.55rem 0.65rem;
+      background: rgba(11, 17, 32, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .step-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.32rem 0.68rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #64748b;
+      transition: all 0.22s ease;
+    }
+
+    .step-pill .step-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.85;
+    }
+
+    .step-pill.done {
+      background: rgba(34, 197, 94, 0.11);
+      border-color: rgba(34, 197, 94, 0.28);
+      color: #86efac;
+    }
+
+    .step-pill.current-done {
+      background: rgba(34, 197, 94, 0.24);
+      border-color: #4ade80;
+      color: #dcfce7;
+      transform: translateY(-1px);
+      animation: stepPulseGreen 2.2s ease-in-out infinite;
+    }
+
+    .step-pill.active {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: #60a5fa;
+      color: #eff6ff;
+      transform: translateY(-1px);
+      animation: stepPulseBlue 1.6s ease-in-out infinite;
+    }
+
+    .step-pill.err {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: #f87171;
+      color: #fee2e2;
+      transform: translateY(-1px);
+      animation: stepPulseRed 1.8s ease-in-out infinite;
+    }
+
+    .history-list {
+      margin: 0.65rem 0 0;
+      padding: 0.55rem 0 0;
+      list-style: none;
+      max-height: 170px;
+      overflow: auto;
+      border-top: 1px solid var(--border);
+    }
+
+    .history-item {
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 0.22rem 0;
+      display: flex;
+      gap: 0.45rem;
+      align-items: baseline;
+    }
+
+    .history-item code {
+      color: #93c5fd;
+      font-size: 0.75rem;
+    }
+
+    .inspect-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 1fr) minmax(380px, 1.45fr);
+      gap: 1rem;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .inspect-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem;
+    }
+
+    .card h3 {
+      margin: 0 0 0.7rem;
+      font-size: 1rem;
+      font-weight: 650;
+    }
+
+    .meta-row {
+      margin: 0.35rem 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .meta-row strong {
+      color: var(--text);
+    }
+
+    .extractor-tag {
+      display: inline-block;
+      margin-left: 0.35rem;
+      padding: 0.14rem 0.5rem;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: #93c5fd;
+      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.65rem;
+    }
+
+    @media (max-width: 600px) {
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.8rem;
+    }
+
+    .field-box.wide {
+      grid-column: 1 / -1;
+    }
+
+    .field-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .field-value {
+      font-size: 0.94rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .field-value.missing {
+      color: #64748b;
+      font-style: italic;
+    }
+
+    .line-table {
+      margin-top: 0.35rem;
+      background: var(--surface);
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .line-table th,
+    .line-table td {
+      padding: 0.5rem 0.65rem;
+      font-size: 0.84rem;
+    }
+
+    #previewWrap img {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      margin-top: 0.85rem;
+      display: block;
+    }
+
+    .drawer {
+      display: none;
+      margin-top: 1rem;
+    }
+
+    .drawer.open {
+      display: block;
+    }
+
+    .drawer-meta {
+      margin-bottom: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    pre {
+      margin: 0;
+      padding: 1rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: auto;
+      max-height: 440px;
+      font-size: 0.83rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>AI Document Intelligence System</h1>
+        <p>Drop invoices, PDFs, spreadsheets, or images for structured extraction & validation.</p>
+      </div>
+      <div class="topbar-controls">
+        <div class="status-pill">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusBanner">Ready.</span>
+        </div>
+        <a id="obsLink" class="btn-link btn-ghost" href="/observability" target="_blank"
+          rel="noopener noreferrer">Observability</a>
+        <button type="button" id="cleanBtn" class="btn-danger" onclick="cleanWorkspace()">Clean</button>
+        <button type="button" id="restartBtn" class="btn-ghost" onclick="restartServer()">Restart</button>
+      </div>
+    </header>
+
+    <input type="file" id="files" class="sr-file-input" multiple
+      accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.xlsx,.xls,.csv">
+    <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Drop files here or click to select">
+      <div class="drop-title">Drop files here or click to select</div>
+      <div class="drop-sub">Supports PDF, PNG, JPG, TIFF, XLSX, XLS, CSV</div>
+    </div>
+
+    <div id="stagedBar" class="staged-bar">
+      <div id="stagedChips" class="staged-chips"></div>
+      <div class="actions-row">
+        <button type="button" class="btn-ghost" onclick="clearStaged()">Clear</button>
+        <button type="button" class="btn-primary" onclick="uploadDocs()">Upload Selected</button>
+      </div>
+    </div>
+
+    <div id="uploadProgress" class="upload-progress">
+      <div id="uploadProgressText" class="meta-row">Uploading...</div>
+      <div class="progress-track">
+        <div id="uploadProgressFill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>Documents</h2>
+    </div>
+
+    <div class="search-toolbar" role="search" aria-label="Keyword and semantic document search">
+      <input type="search" id="searchInput" placeholder="Search by invoice #, supplier, keyword, or semantic meaning..."
+        autocomplete="off">
+      <select id="searchMode" aria-label="Search mode">
+        <option value="hybrid" selected>Hybrid (Keyword + Semantic)</option>
+        <option value="keyword">Keyword (FTS5)</option>
+        <option value="semantic">Semantic (Embeddings)</option>
+      </select>
+      <select id="statusFilter" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        <option value="completed">Completed</option>
+        <option value="processing">Processing</option>
+        <option value="queued">Queued</option>
+        <option value="failed">Failed</option>
+      </select>
+      <select id="reviewFilter" aria-label="Filter by review flag">
+        <option value="">All review states</option>
+        <option value="1">Needs Review</option>
+        <option value="0">Clean</option>
+      </select>
+      <button type="button" class="btn-primary" onclick="runSearch()">Search</button>
+      <button type="button" class="btn-ghost" onclick="resetSearch()">Reset</button>
+    </div>
+    <div id="searchMeta" class="search-meta" style="display:none;"></div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Filename</th>
+            <th>Status & Stage</th>
+            <th>Pages</th>
+            <th>Needs Review</th>
+            <th>Similarity Score / Created</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="docsBody">
+          <tr>
+            <td colspan="6">Loading...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="inspectSection">
+      <div class="section-head">
+        <h2>Inspected Document</h2>
+        <div class="actions-row">
+          <button type="button" id="verifyOcrBtn" class="btn-ghost" onclick="verifyOcr(true)" disabled>Verify
+            OCR</button>
+          <button type="button" id="reprocessBtn" class="btn-ghost" onclick="reprocessSelected()" disabled>Re-run
+            Extraction</button>
+          <button type="button" id="toggleOcrBtn" class="btn-ghost" onclick="toggleOcrDrawer()">Show OCR Text</button>
+          <button type="button" id="toggleJsonBtn" class="btn-ghost" onclick="toggleJson()">Show JSON</button>
+        </div>
+      </div>
+
+      <div class="inspect-grid">
+        <div class="card" id="summaryCard">
+          <h3>Document Summary</h3>
+          <div class="meta-row">Select or upload a document to inspect its status and extracted fields.</div>
+          <div id="previewWrap"></div>
+        </div>
+
+        <div class="card" id="extractionCard">
+          <h3>Task 2 — AI Information Extraction</h3>
+          <div class="meta-row" id="extractionMeta">Missing or uncertain fields remain null (no values invented).</div>
+          <div class="field-grid" id="extractionFields"></div>
+        </div>
+      </div>
+
+      <div id="ocrDrawer" class="card drawer">
+        <h3>OCR / Parsed Text Verification</h3>
+        <div id="ocrMeta" class="drawer-meta">Select a document and click Verify OCR to inspect raw text before LLM
+          extraction.</div>
+        <pre id="ocrText">(no OCR text loaded)</pre>
+      </div>
+
+      <div id="jsonDrawer" class="card drawer">
+        <h3>Raw JSON</h3>
+        <pre id="rawJson">{}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".tif", ".tiff"]);
+    const STAGES = [
+      { key: "queued", label: "1. Queued" },
+      { key: "parsing", label: "2. OCR / Parse" },
+      { key: "extracting", label: "3. AI Extract" },
+      { key: "validating", label: "4. Validate" },
+      { key: "encoding", label: "5. Encode & Index" },
+      { key: "completed", label: "6. Done" }
+    ];
+    const STAGE_RANK = Object.fromEntries(STAGES.map((s, i) => [s.key, i]));
+
+    const localPreviews = new Map();
+    let stagedFiles = [];
+    let pollTimer = null;
+    let eventSource = null;
+    let lastUploadedIds = [];
+    let activeBatchIds = new Set();
+    let selectedDocId = null;
+    let userPinnedDocId = null;
+    let autoInspectedBatch = false;
+    let inspectReqSeq = 0;
+    let jsonVisible = false;
+    let ocrVisible = false;
+    let searchActive = false;
+
+    const fileInput = document.getElementById("files");
+    const dropzone = document.getElementById("dropzone");
+    const searchInput = document.getElementById("searchInput");
+    const docsBody = document.getElementById("docsBody");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+    });
+    fileInput.addEventListener("change", () => stageFiles(Array.from(fileInput.files || [])));
+    ["dragenter", "dragover"].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove("dragover"); }));
+    dropzone.addEventListener("drop", e => {
+      const files = Array.from(e.dataTransfer?.files || []);
+      if (files.length) stageFiles(files);
+    });
+
+    docsBody.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-inspect-id]");
+      if (!btn) return;
+      const docId = btn.dataset.inspectId;
+      if (docId) inspectDoc(docId, false, true, true);
+    });
+
+    searchInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); runSearch(); } });
+    document.getElementById("searchMode").addEventListener("change", () => { if (searchActive || searchInput.value.trim()) runSearch(); });
+    document.getElementById("statusFilter").addEventListener("change", () => runSearch());
+    document.getElementById("reviewFilter").addEventListener("change", () => runSearch());
+
+    function setAdminButtonsDisabled(disabled) {
+      document.getElementById("cleanBtn").disabled = disabled;
+      document.getElementById("restartBtn").disabled = disabled;
+    }
+
+    function updateDocActionButtons() {
+      const hasDoc = Boolean(selectedDocId);
+      document.getElementById("verifyOcrBtn").disabled = !hasDoc;
+      document.getElementById("reprocessBtn").disabled = !hasDoc;
+      document.getElementById("toggleOcrBtn").disabled = !hasDoc;
+      document.getElementById("toggleJsonBtn").disabled = !hasDoc;
+    }
+
+    function closeEventStream() {
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+    }
+
+    function connectEventStream(docId) {
+      closeEventStream();
+      if (!docId || typeof EventSource === "undefined") return;
+      const es = new EventSource(`/api/documents/${encodeURIComponent(docId)}/events`);
+      eventSource = es;
+
+      es.onmessage = async evt => {
+        try {
+          const data = JSON.parse(evt.data);
+          if (data.id !== selectedDocId) return;
+          setBanner(`Stage: ${data.stage || data.status} — ${data.stage_detail || ""}`, data.status === "queued" || data.status === "processing");
+          if (data.status === "completed" || data.status === "failed") {
+            es.close();
+            await inspectDoc(docId, false, false, false);
+            await loadDocs();
+          } else {
+            await inspectDoc(docId, true, false, false);
+          }
+        } catch { }
+      };
+
+      es.onerror = () => es.close();
+    }
+
+    function clearInspectedDoc(message = "Select or upload a document to inspect its status and extracted fields.") {
+      closeEventStream();
+      inspectReqSeq += 1;
+      selectedDocId = null;
+      userPinnedDocId = null;
+      updateDocActionButtons();
+
+      jsonVisible = false;
+      ocrVisible = false;
+      document.getElementById("ocrDrawer").classList.remove("open");
+      document.getElementById("jsonDrawer").classList.remove("open");
+      document.getElementById("toggleOcrBtn").textContent = "Show OCR Text";
+      document.getElementById("toggleJsonBtn").textContent = "Show JSON";
+
+      document.getElementById("rawJson").textContent = "{}";
+      document.getElementById("ocrText").textContent = "(no OCR text loaded)";
+      document.getElementById("ocrMeta").textContent = "Select a document and click Verify OCR to inspect raw text before LLM extraction.";
+
+      document.getElementById("summaryCard").innerHTML = `
+        <h3>Document Summary</h3>
+        <div class="meta-row">${escapeHtml(message)}</div>
+        <div id="previewWrap"></div>
+      `;
+      document.getElementById("extractionMeta").textContent = "Missing or uncertain fields remain null (no values invented).";
+      document.getElementById("extractionFields").innerHTML = "";
+    }
+
+    function renderStepper(stage, status) {
+      const failed = status === "failed";
+      const completed = status === "completed";
+      const rank = completed ? STAGES.length - 1 : (STAGE_RANK[stage] ?? 0);
+
+      return `<div class="stepper" role="list" aria-label="Pipeline progress">${STAGES.map((s, idx) => {
+        let cls = "step-pill";
+        let showDot = false;
+        let ariaCurrent = "";
+
+        if (failed && idx === rank) {
+          cls += " err";
+          showDot = true;
+          ariaCurrent = ' aria-current="step"';
+        } else if (completed && idx === STAGES.length - 1) {
+          cls += " current-done";
+          showDot = true;
+          ariaCurrent = ' aria-current="step"';
+        } else if (completed || idx < rank) {
+          cls += " done";
+        } else if (idx === rank) {
+          cls += " active";
+          showDot = true;
+          ariaCurrent = ' aria-current="step"';
+        }
+
+        const dot = showDot ? '<span class="step-dot" aria-hidden="true"></span>' : "";
+        return `<span class="${cls}" role="listitem"${ariaCurrent}>${dot}${escapeHtml(s.label)}</span>`;
+      }).join("")}</div>`;
+    }
+
+    function renderHistory(history) {
+      if (!Array.isArray(history) || !history.length) return "";
+      const items = history.slice(-8).map(h =>
+        `<li class="history-item"><span>${escapeHtml(fmtTime(h.created_at))}</span><code>${escapeHtml(h.event)}</code><span>${escapeHtml(h.detail || "")}</span></li>`
+      ).join("");
+      return `<ul class="history-list">${items}</ul>`;
+    }
+
+    async function cleanWorkspace() {
+      const ok = window.confirm("Clean database and uploaded files?\nA backup copy of doc_intelligence.db will be created first.");
+      if (!ok) return;
+
+      clearTimeout(pollTimer);
+      closeEventStream();
+      setAdminButtonsDisabled(true);
+      setBanner("Cleaning database & uploads...", true);
+
+      try {
+        const res = await fetch("/api/admin/clean?backup=true", { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setBanner(`Clean failed (${res.status}): ${data.detail || "locked"}`, false);
+          return;
+        }
+        lastUploadedIds = [];
+        activeBatchIds.clear();
+        autoInspectedBatch = false;
+        localPreviews.clear();
+        clearInspectedDoc(`Workspace cleaned${data.backup_file ? ` (backup: ${data.backup_file})` : ""}.`);
+        await resetSearch();
+        setBanner("Workspace cleaned.", false);
+      } catch (err) {
+        setBanner(`Clean error: ${err}`, false);
+      } finally {
+        setAdminButtonsDisabled(false);
+      }
+    }
+
+    async function restartServer() {
+      const ok = window.confirm("Restart the FastAPI server now?");
+      if (!ok) return;
+
+      clearTimeout(pollTimer);
+      closeEventStream();
+      setAdminButtonsDisabled(true);
+      setBanner("Restarting server...", true);
+
+      try { await fetch("/api/admin/restart", { method: "POST" }); } catch { }
+
+      const deadline = Date.now() + 25000;
+      while (Date.now() < deadline) {
+        await new Promise(r => setTimeout(r, 900));
+        try {
+          const h = await fetch("/health", { cache: "no-store" });
+          if (h.ok) {
+            setBanner("Server restarted.", false);
+            setAdminButtonsDisabled(false);
+            await loadDocs();
+            return;
+          }
+        } catch { }
+      }
+
+      setBanner("Restart taking longer than expected. Refresh manually.", false);
+      setAdminButtonsDisabled(false);
+    }
+
+    function stageFiles(files) {
+      stagedFiles = files;
+      const bar = document.getElementById("stagedBar");
+      const chips = document.getElementById("stagedChips");
+      if (!stagedFiles.length) {
+        bar.classList.remove("visible");
+        chips.innerHTML = "";
+        return;
+      }
+      chips.innerHTML = stagedFiles.map(f => `<span class="chip">${escapeHtml(f.name)} (${Math.max(1, Math.round(f.size / 1024))} KB)</span>`).join("");
+      bar.classList.add("visible");
+    }
+
+    function clearStaged() { stagedFiles = []; fileInput.value = ""; stageFiles([]); }
+    function toggleJson() { if (!selectedDocId) return; jsonVisible = !jsonVisible; document.getElementById("jsonDrawer").classList.toggle("open", jsonVisible); document.getElementById("toggleJsonBtn").textContent = jsonVisible ? "Hide JSON" : "Show JSON"; }
+    function toggleOcrDrawer() { if (!selectedDocId) return; ocrVisible = !ocrVisible; document.getElementById("ocrDrawer").classList.toggle("open", ocrVisible); document.getElementById("toggleOcrBtn").textContent = ocrVisible ? "Hide OCR Text" : "Show OCR Text"; }
+
+    async function verifyOcr(persist = true) {
+      if (!selectedDocId) return;
+      const btn = document.getElementById("verifyOcrBtn");
+      btn.disabled = true;
+      setBanner("Running OCR verification & encoding...", true);
+
+      try {
+        const res = await fetch(`/api/documents/${encodeURIComponent(selectedDocId)}/ocr-verify?persist=${persist ? "true" : "false"}`, { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { setBanner(`OCR verify failed (${res.status}): ${data.detail || "error"}`, false); return; }
+        ocrVisible = true;
+        document.getElementById("ocrDrawer").classList.add("open");
+        document.getElementById("toggleOcrBtn").textContent = "Hide OCR Text";
+        document.getElementById("ocrMeta").textContent = `Readable: ${data.is_readable ? "YES" : "NO"} · Pages: ${data.page_count} · Chars: ${data.char_count} · Alnum: ${data.alnum_count}`;
+        document.getElementById("ocrText").textContent = data.raw_text || "(empty OCR output)";
+        setBanner(data.is_readable ? "OCR text verified & re-indexed." : "OCR text is empty/unreadable.", false);
+        await inspectDoc(selectedDocId, false, false, false);
+      } finally { updateDocActionButtons(); }
+    }
+
+    async function reprocessSelected() {
+      if (!selectedDocId) return;
+      setBanner("Re-queuing OCR + extraction + encoding...", true);
+      const res = await fetch(`/api/documents/${encodeURIComponent(selectedDocId)}/reprocess`, { method: "POST" });
+      if (!res.ok) { const data = await res.json().catch(() => ({})); setBanner(`Reprocess failed (${res.status}): ${data.detail || "error"}`, false); return; }
+      userPinnedDocId = null;
+      activeBatchIds = new Set([selectedDocId]);
+      autoInspectedBatch = false;
+      connectEventStream(selectedDocId);
+      await loadDocs();
+    }
+
+    function setBanner(text, busy = false) {
+      document.getElementById("statusBanner").textContent = text;
+      document.getElementById("statusDot").classList.toggle("busy", busy);
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "-";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toLocaleTimeString();
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&")
+        .replaceAll("<", "<")
+        .replaceAll(">", ">")
+        .replaceAll('"', "\"");
+    }
+
+    function isMissing(val) { return val === null || val === undefined || val === ""; }
+
+    function renderFieldBox(label, val, extraClass = "") {
+      const missing = isMissing(val);
+      return `<div class="field-box ${extraClass}"><div class="field-label">${escapeHtml(label)}</div><div class="field-value ${missing ? "missing" : ""}">${escapeHtml(missing ? "Not extracted (null)" : String(val))}</div></div>`;
+    }
+
+    function renderLineItems(items) {
+      if (!Array.isArray(items) || items.length === 0) return `<div class="field-value missing">No line items extracted (empty / null).</div>`;
+      const rows = items.map((item, idx) => {
+        if (item && typeof item === "object") {
+          return `<tr><td>${idx + 1}</td><td>${escapeHtml(item.description ?? item.name ?? item.item ?? "-")}</td><td>${escapeHtml(item.quantity ?? item.qty ?? "-")}</td><td>${escapeHtml(item.unit_price ?? item.price ?? "-")}</td><td>${escapeHtml(item.amount ?? item.total ?? "-")}</td></tr>`;
+        }
+        return `<tr><td>${idx + 1}</td><td colspan="4">${escapeHtml(item)}</td></tr>`;
+      }).join("");
+      return `<table class="line-table"><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Unit</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function renderExtractionForm(doc) {
+      let extracted = doc.extracted;
+      if (!extracted || typeof extracted !== "object") { try { extracted = JSON.parse(doc.extracted_json || "{}"); } catch { extracted = {}; } }
+      const extractor = extracted._extractor;
+      document.getElementById("extractionMeta").innerHTML = extractor ? `Extractor: <span class="extractor-tag">${escapeHtml(extractor)}</span>` : "Missing or uncertain fields remain null (no values invented).";
+      const currency = extracted.currency;
+      const fmtAmt = val => (isMissing(val) ? null : (currency ? `${val} ${currency}` : String(val)));
+      document.getElementById("extractionFields").innerHTML = [
+        renderFieldBox("Invoice Number", extracted.invoice_number),
+        renderFieldBox("Invoice Date", extracted.invoice_date),
+        renderFieldBox("Supplier Name", extracted.supplier_name),
+        renderFieldBox("Customer Name", extracted.customer_name),
+        renderFieldBox("Subtotal", fmtAmt(extracted.subtotal)),
+        renderFieldBox("Tax", fmtAmt(extracted.tax)),
+        renderFieldBox("Total", fmtAmt(extracted.total)),
+        renderFieldBox("Currency", extracted.currency),
+        `<div class="field-box wide"><div class="field-label">Line Items</div>${renderLineItems(extracted.line_items)}</div>`
+      ].join("");
+    }
+
+    function uploadWithProgress(formData) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/documents/upload");
+        const progBox = document.getElementById("uploadProgress");
+        const progFill = document.getElementById("uploadProgressFill");
+        const progText = document.getElementById("uploadProgressText");
+        progBox.classList.add("visible");
+        progFill.style.width = "0%";
+        progText.textContent = "Uploading bytes...";
+
+        xhr.upload.onprogress = e => {
+          if (e.lengthComputable) {
+            const pct = Math.round((e.loaded / e.total) * 100);
+            progFill.style.width = `${pct}%`;
+            progText.textContent = `Uploading... ${pct}% (${Math.round(e.loaded / 1024)} / ${Math.round(e.total / 1024)} KB)`;
+          }
+        };
+
+        xhr.onload = () => {
+          progFill.style.width = "100%";
+          if (xhr.status >= 200 && xhr.status < 300) {
+            progText.textContent = "Upload complete — queued for background worker.";
+            setTimeout(() => progBox.classList.remove("visible"), 1400);
+            try { resolve(JSON.parse(xhr.responseText)); } catch { resolve({}); }
+          } else {
+            progText.textContent = `Upload failed (${xhr.status})`;
+            reject(new Error(xhr.responseText || `HTTP ${xhr.status}`));
+          }
+        };
+        xhr.onerror = () => { progText.textContent = "Upload network error"; reject(new Error("Network error")); };
+        xhr.send(formData);
+      });
+    }
+
+    async function uploadDocs() {
+      if (!stagedFiles.length) return;
+      localPreviews.clear();
+      const fd = new FormData();
+      for (const f of stagedFiles) {
+        fd.append("files", f);
+        const lower = f.name.toLowerCase();
+        if ([...IMAGE_EXTS].some(ext => lower.endsWith(ext))) localPreviews.set(f.name, URL.createObjectURL(f));
+      }
+
+      setBanner("Uploading...", true);
+      try {
+        const data = await uploadWithProgress(fd);
+        const uploaded = data.uploaded || [];
+        lastUploadedIds = uploaded.map(u => u.id);
+        activeBatchIds = new Set(lastUploadedIds);
+        userPinnedDocId = null;
+        autoInspectedBatch = false;
+        clearStaged();
+
+        if (lastUploadedIds.length) {
+          selectedDocId = lastUploadedIds[0];
+          updateDocActionButtons();
+          connectEventStream(selectedDocId);
+          await inspectDoc(selectedDocId, true, false, false);
+        }
+        await loadDocs();
+      } catch (err) {
+        setBanner(`Upload failed: ${err.message}`, false);
+      }
+    }
+
+    async function inspectDoc(docId, isPreliminary = false, byUser = true, scrollIntoView = false) {
+      if (!docId) return;
+      const reqSeq = ++inspectReqSeq;
+      const switched = selectedDocId !== docId;
+      selectedDocId = docId;
+      if (byUser) userPinnedDocId = docId;
+      updateDocActionButtons();
+      document.querySelectorAll("#docsBody tr").forEach(tr => tr.classList.toggle("active-row", tr.dataset.docId === docId));
+
+      if (scrollIntoView) {
+        document.getElementById("inspectSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      const res = await fetch(`/api/documents/${encodeURIComponent(docId)}`, { cache: "no-store" });
+      if (reqSeq !== inspectReqSeq) return;
+      if (!res.ok) {
+        document.getElementById("rawJson").textContent = JSON.stringify({ error: res.status }, null, 2);
+        return;
+      }
+      const doc = await res.json();
+      if (reqSeq !== inspectReqSeq) return;
+
+      document.getElementById("rawJson").textContent = JSON.stringify(doc, null, 2);
+
+      const rawText = doc.raw_text || "";
+      document.getElementById("ocrMeta").textContent = `Stored OCR/parsed text · Pages: ${doc.page_count ?? "-"} · Chars: ${rawText.length}`;
+      document.getElementById("ocrText").textContent = rawText || "(no OCR text stored yet — click Verify OCR)";
+
+      const errs = doc.validation_errors || [];
+      const errSummary = errs.length ? errs.map(e => `${e.rule_code} (${e.severity}): ${e.message}`).join("; ") : "None";
+      const previewUrl = localPreviews.get(doc.filename);
+      const previewHtml = previewUrl ? `<img src="${previewUrl}" alt="${escapeHtml(doc.filename)}">` : "";
+      const stage = doc.stage || doc.status || "queued";
+
+      document.getElementById("summaryCard").innerHTML = `
+        <h3>Document Summary</h3>
+        <div class="meta-row"><strong>File:</strong> ${escapeHtml(doc.filename)}</div>
+        <div class="meta-row"><strong>Status:</strong> <span class="badge ${escapeHtml(doc.status)}">${escapeHtml(doc.status)}</span> <span class="score-pill">${escapeHtml(stage)}</span>${isPreliminary ? " (live)" : ""}</div>
+        <div class="meta-row">${escapeHtml(doc.stage_detail || "")}</div>
+        ${renderStepper(stage, doc.status)}
+        <div class="meta-row"><strong>Pages:</strong> ${doc.page_count ?? "-"} | <strong>Needs Review:</strong> ${doc.needs_review ? "YES" : "NO"}</div>
+        <div class="meta-row"><strong>Validation:</strong> ${escapeHtml(errSummary)}</div>
+        ${doc.error_message ? `<div class="meta-row" style="color:#fca5a5"><strong>Error:</strong> ${escapeHtml(doc.error_message)}</div>` : ""}
+        ${renderHistory(doc.history)}
+        <div id="previewWrap">${previewHtml}</div>
+      `;
+
+      renderExtractionForm(doc);
+      if (doc.status === "queued" || doc.status === "processing") {
+        if (switched || !eventSource) connectEventStream(docId);
+      } else if (switched) {
+        closeEventStream();
+      }
+    }
+
+    function renderTable(rows, showScores = false) {
+      if (!rows.length) {
+        docsBody.innerHTML = `<tr><td colspan="6">${searchActive ? "No matching documents found." : "No documents yet. Drop files above to start."}</td></tr>`;
+        return;
+      }
+      docsBody.innerHTML = rows.map(doc => {
+        const scoreHtml = showScores && typeof doc.score === "number" ? `<span class="score-pill">${doc.score.toFixed(3)}</span> · ` : "";
+        const stageText = doc.stage_detail || doc.stage || "";
+        return `
+          <tr data-doc-id="${escapeHtml(doc.id)}" class="${doc.id === selectedDocId ? "active-row" : ""}">
+            <td>${escapeHtml(doc.filename)}</td>
+            <td>
+              <span class="badge ${escapeHtml(doc.status)}">${escapeHtml(doc.status)}</span>
+              <span class="stage-sub">${escapeHtml(stageText)}</span>
+            </td>
+            <td>${doc.page_count ?? "-"}</td>
+            <td>${doc.needs_review ? "YES" : "NO"}</td>
+            <td>${scoreHtml}${escapeHtml(fmtTime(doc.created_at))}</td>
+            <td><button type="button" class="btn-ghost" data-inspect-id="${escapeHtml(doc.id)}">Inspect</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function runSearch() {
+      const q = searchInput.value.trim();
+      const mode = document.getElementById("searchMode").value;
+      const status = document.getElementById("statusFilter").value;
+      const review = document.getElementById("reviewFilter").value;
+      const metaEl = document.getElementById("searchMeta");
+
+      if (!q && !status && review === "") { searchActive = false; metaEl.style.display = "none"; await loadDocs(); return; }
+      searchActive = true;
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      params.set("mode", mode);
+      if (status) params.set("status", status);
+      if (review !== "") params.set("needs_review", review);
+
+      const res = await fetch(`/api/search?${params.toString()}`);
+      if (!res.ok) { metaEl.style.display = "block"; metaEl.textContent = `Search failed (${res.status}).`; clearInspectedDoc("Search failed. No document selected."); return; }
+      const data = await res.json();
+      const rows = Array.isArray(data.results) ? data.results : [];
+      metaEl.style.display = "block";
+      metaEl.textContent = `Mode: ${data.mode || mode} · ${rows.length} result(s)${q ? ` for "${q}"` : ""}`;
+      renderTable(rows, Boolean(q));
+      if (!rows.length) { clearInspectedDoc("No matching documents found for this search."); return; }
+      const target = (userPinnedDocId && rows.some(r => r.id === userPinnedDocId)) ? userPinnedDocId
+        : (selectedDocId && rows.some(r => r.id === selectedDocId)) ? selectedDocId
+          : rows[0].id;
+      await inspectDoc(target, false, false, false);
+    }
+
+    async function resetSearch() {
+      searchInput.value = "";
+      document.getElementById("searchMode").value = "hybrid";
+      document.getElementById("statusFilter").value = "";
+      document.getElementById("reviewFilter").value = "";
+      userPinnedDocId = null;
+      searchActive = false;
+      document.getElementById("searchMeta").style.display = "none";
+      await loadDocs();
+    }
+
+    function pickActiveLead(activeDocs) {
+      const batchActive = activeDocs.filter(d => activeBatchIds.has(d.id));
+      const pool = batchActive.length ? batchActive : activeDocs;
+      return pool.find(d => d.status === "processing") || pool[0];
+    }
+
+    async function loadDocs() {
+      if (searchActive) { await runSearch(); return; }
+      const res = await fetch("/api/documents", { cache: "no-store" });
+      if (!res.ok) { setBanner(`Error loading documents (${res.status}).`, false); return; }
+      const payload = await res.json();
+      const rows = Array.isArray(payload) ? payload : (payload.value || payload.documents || []);
+      renderTable(rows, false);
+
+      if (!rows.length) { clearInspectedDoc("No documents yet. Drop files above to start."); setBanner("All documents finished.", false); clearTimeout(pollTimer); return; }
+
+      const activeDocs = rows.filter(d => d.status === "queued" || d.status === "processing");
+      if (activeDocs.length) {
+        const lead = pickActiveLead(activeDocs);
+        setBanner(`${activeDocs.length} active · ${lead.filename}: ${lead.stage_detail || lead.stage}`, true);
+
+        const pinnedRow = userPinnedDocId ? rows.find(d => d.id === userPinnedDocId) : null;
+        const targetDoc = pinnedRow || lead;
+        const isPrelim = targetDoc.status === "queued" || targetDoc.status === "processing";
+        if (targetDoc.id !== selectedDocId && isPrelim) connectEventStream(targetDoc.id);
+        await inspectDoc(targetDoc.id, isPrelim, false, false);
+
+        clearTimeout(pollTimer);
+        pollTimer = setTimeout(loadDocs, 1500);
+        return;
+      }
+
+      activeBatchIds.clear();
+      closeEventStream();
+      setBanner("All documents finished.", false);
+      clearTimeout(pollTimer);
+
+      if (userPinnedDocId && rows.some(d => d.id === userPinnedDocId)) {
+        await inspectDoc(userPinnedDocId, false, false, false);
+      } else if (lastUploadedIds.length && !autoInspectedBatch) {
+        const targetId = lastUploadedIds[lastUploadedIds.length - 1];
+        autoInspectedBatch = true;
+        await inspectDoc(targetId, false, false, false);
+      } else if (!selectedDocId && rows.length) {
+        await inspectDoc(rows[0].id, false, false, false);
+      } else if (selectedDocId && rows.some(d => d.id === selectedDocId)) {
+        await inspectDoc(selectedDocId, false, false, false);
+      } else {
+        clearInspectedDoc();
+      }
+    }
+
+    updateDocActionButtons();
+    loadDocs();
+  </script>
+</body>
+
+</html>

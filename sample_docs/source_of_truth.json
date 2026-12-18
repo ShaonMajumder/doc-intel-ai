@@ -1,0 +1,150 @@
+{
+  "invoice_digital_multipage.pdf": {
+    "invoice_number": "INV-5001",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Meghna Enterprise Ltd",
+    "customer_name": "Dhaka Retail Corp",
+    "subtotal": 1000.0,
+    "tax": 150.0,
+    "total": 1150.0,
+    "currency": "USD",
+    "cross_check_reference": "XLS-5001",
+    "line_items": [
+      {
+        "description": "Server Rack Mount",
+        "quantity": 2,
+        "amount": 600.0
+      },
+      {
+        "description": "UPS Battery Module",
+        "quantity": 2,
+        "amount": 400.0
+      }
+    ],
+    "expected_status": "completed",
+    "expected_needs_review": false
+  },
+  "receipt_scanned_like.pdf": {
+    "document_type": "receipt",
+    "receipt_number": "REC-5002",
+    "supplier_name": "Padma Logistics",
+    "subtotal": 250.0,
+    "tax": 25.0,
+    "total": 275.0,
+    "currency": "BDT",
+    "expected_status": "completed",
+    "expected_needs_review": true
+  },
+  "receipt_scanned_like_2.pdf": {
+    "document_type": "receipt",
+    "receipt_number": "REC-5002",
+    "supplier_name": "Padma Logistics",
+    "subtotal": 250.0,
+    "tax": 25.0,
+    "total": 275.0,
+    "currency": "BDT",
+    "expected_status": "completed",
+    "expected_needs_review": true
+  },
+  "invoice_valid.csv": {
+    "invoice_number": "INV-5001",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Meghna Enterprise Ltd",
+    "customer_name": "Dhaka Retail Corp",
+    "subtotal": 1000.0,
+    "tax": 150.0,
+    "total": 1150.0,
+    "currency": "USD",
+    "expected_status": "completed",
+    "expected_needs_review": false
+  },
+  "invoice_duplicate_of_valid.csv": {
+    "invoice_number": "INV-5001",
+    "invoice_date": "2026-12-10",
+    "supplier_name": "Meghna Enterprise Ltd",
+    "customer_name": "Dhaka Retail Corp",
+    "subtotal": 1000.0,
+    "tax": 150.0,
+    "total": 1150.0,
+    "currency": "USD",
+    "expected_status": "completed",
+    "expected_needs_review": true,
+    "expected_review_rule": "DUPLICATE_INVOICE"
+  },
+  "invoice_math_mismatch.csv": {
+    "invoice_number": "INV-5003",
+    "invoice_date": "2026-12-11",
+    "supplier_name": "Jamuna Traders",
+    "customer_name": "Dhaka Retail Corp",
+    "subtotal": 500.0,
+    "tax": 75.0,
+    "total": 700.0,
+    "currency": "USD",
+    "expected_status": "completed",
+    "expected_needs_review": true,
+    "expected_review_rule": "TOTAL_MISMATCH"
+  },
+  "invoice_missing_fields.csv": {
+    "invoice_number": "INV-5004",
+    "invoice_date": "2026-12-12",
+    "supplier_name": "Karnaphuli Parts",
+    "customer_name": null,
+    "subtotal": 300.0,
+    "tax": 30.0,
+    "total": null,
+    "currency": null,
+    "expected_status": "completed",
+    "expected_needs_review": true,
+    "expected_review_rule": "MISSING_FIELD"
+  },
+  "invoices_multisheet.xlsx": {
+    "sheets": [
+      "Summary",
+      "LineItems"
+    ],
+    "invoice_number": "INV-5001",
+    "subtotal": 1000.0,
+    "tax": 150.0,
+    "total": 1150.0,
+    "currency": "USD",
+    "line_items": [
+      {
+        "invoice_number": "INV-5001",
+        "item": "Server Rack Mount",
+        "amount": 600.0
+      },
+      {
+        "invoice_number": "INV-5001",
+        "item": "UPS Battery Module",
+        "amount": 400.0
+      }
+    ],
+    "expected_status": "completed",
+    "expected_needs_review": false
+  },
+  "invoice_poor_quality.jpg": {
+    "invoice_number": "INV-5006",
+    "supplier_name": "Bengal Cloud Services",
+    "subtotal": 800.0,
+    "tax": 120.0,
+    "total": 920.0,
+    "currency": "USD",
+    "expected_status": "completed",
+    "expected_needs_review": true
+  },
+  "receipt_multipage.tiff": {
+    "document_type": "receipt",
+    "receipt_number": "REC-5007",
+    "supplier_name": "Bengal Cloud Services",
+    "subtotal": 800.0,
+    "tax": 120.0,
+    "total": 920.0,
+    "currency": "USD",
+    "expected_status": "completed",
+    "expected_needs_review": true
+  },
+  "corrupted_invoice.pdf": {
+    "expected_status": "failed"
+  }
+}
+```[cite: 4, 13, 14, 15, 16, 17]

@@ -1,0 +1,28 @@
+fileignoreconfig:
+- filename: .env
+  checksum: 796981e008e1dc9ae2f9a9e48d8d2e68fe25aae2df69a1373dd8c266bc3f9839
+- filename: .env.example
+  checksum: dd0f46b560c64d208365a2b7a57e73e66955512d4df09bf7d84032fc12f98cb0
+- filename: docs/schema.sql
+  checksum: 0fe4d98fdaa0ead9315299137d4e51b15f856e777d50e334fb82d42e5a8937c0
+- filename: data/llm_debug.jsonl
+  checksum: 13a34a0fff3ba854fddeb795016a8b995f6e3b4160f851fa355ef3f4529c6be6
+- filename: docs/pytest_results.txt
+  checksum: 5b52cd9afcbc25e5c7377bf6a80506adfb17e329c461483ef8933d30a5a75466
+- filename: docs/eval_history.jsonl
+  checksum: 2b5363871c30a3766477d0b10d2316436b587b527915662f351aa4c5cba3be3a
+- filename: frontend/src/components/DocumentInspector.tsx
+  checksum: c1a57514dcd6b81f671856758cae66a41fd087102b6a3a1fda34d6bef450d910
+- filename: frontend/src/components/SearchAndList.tsx
+  checksum: 270bb1db6256c0e6ff938769c7be7c6ce7a9fa42bf7aa0a35f716cea61cf28f2
+- filename: app/services/llm_client.py
+  checksum: ab71f17247368601866f4b4fe9391176a9ea2db113d9ebade8292af481ead3b0
+- filename: app/services/search_index.py
+  checksum: d5e36458665c42a2689d6f5b4447bf1af3a99cd380571453f9ae72817ca779e3
+- filename: README.md
+  checksum: 7797cd03aa0c24caedacd569b4e5a3a634cc836d3eeaf58cc33b0a3fb128d97e
+- filename: scripts/evaluate.py
+  checksum: d56aa181352bfb82ac47d710288ac16d15afbf7d1267f74db87792edb3a0bd78
+- filename: app/static/index.html
+  checksum: bfac6c129424da7852c194eed0acc42fdbbe565b4361a633fc527d013e14518a
+version: "1.0"

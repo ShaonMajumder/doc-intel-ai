@@ -1,0 +1,26 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-8.3.4, pluggy-1.7.0 -- E:\localAI\agents\AI_TASK\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: E:\localAI\agents\AI_TASK
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 1 item
+
+tests/test_pipeline.py::test_health_and_upload PASSED                    [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:40
+  E:\localAI\agents\AI_TASK\.venv\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+.venv\Lib\site-packages\_pytest\cacheprovider.py:475
+  E:\localAI\agents\AI_TASK\.venv\Lib\site-packages\_pytest\cacheprovider.py:475: PytestCacheWarning: could not create cache path E:\localAI\agents\AI_TASK\.pytest_cache\v\cache\nodeids: [WinError 5] Access is denied: 'E:\\localAI\\agents\\AI_TASK\\.pytest_cache\\v\\cache'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+.venv\Lib\site-packages\_pytest\stepwise.py:51
+  E:\localAI\agents\AI_TASK\.venv\Lib\site-packages\_pytest\stepwise.py:51: PytestCacheWarning: could not create cache path E:\localAI\agents\AI_TASK\.pytest_cache\v\cache\stepwise: [WinError 5] Access is denied: 'E:\\localAI\\agents\\AI_TASK\\.pytest_cache\\v\\cache'
+    session.config.cache.set(STEPWISE_CACHE_DIR, [])
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 1 passed, 3 warnings in 1.72s ========================

@@ -1,0 +1,2 @@
+invoice_number,invoice_date,supplier_name,customer_name,subtotal,tax,total,currency
+INV-5004,2026-12-12,Karnaphuli Parts,,300.00,30.00,,
