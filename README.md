@@ -241,7 +241,7 @@ Confirm `tesseract --version` prints the version without errors, and ensure `pyt
 
 ### 1. Start via `run_project.bat` (Recommended)
 
-From `E:\localAI\agents\AI_TASK`:
+From `E:\localAI\agents\doc-intel-ai`:
 
 ```bat
 run_project.bat
@@ -419,6 +419,16 @@ Direct evidence artifacts in this repo:
 .\.venv\Scripts\python.exe -m pytest -v
 .\.venv\Scripts\python.exe -m scripts.evaluate
 ```
+
+## Next improvement
+- The accuracy of lexical gate
+- Semantic search
+    Test Cases:
+    ```txt
+    which document has 250 BDT subtotal
+    which document has 275 BDT total
+    which document has tax 25 BDT
+    ```
 
 ## RAG / Retrieval Scope (My Favorite)
 
