@@ -87,7 +87,7 @@ export default function HomePage() {
         <div>
           <h1 style={{ margin: 0, fontSize: 22 }}>Document Intelligence Console</h1>
           <p style={{ margin: "4px 0 0", color: "var(--muted)", fontSize: 13 }}>
-            Next.js Task 6 interface wired to FastAPI (:8000) via `/api/*` rewrites
+            Next.js Task 6 interface wired to FastAPI (:8003) via `/api/*` rewrites
           </p>
         </div>
         <button className="btn" onClick={refreshDocuments}>
@@ -97,7 +97,7 @@ export default function HomePage() {
 
       {bannerError && (
         <div className="errors">
-          Backend error: {bannerError} (ensure FastAPI is running on <code>127.0.0.1:8000</code>)
+          Backend error: {bannerError} (ensure FastAPI is running on <code>127.0.0.1:8003</code>)
         </div>
       )}
 

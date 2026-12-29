@@ -12,7 +12,7 @@ import pytest
 
 from app.services.parsers import parse_document
 
-BASE_URL = os.getenv("DOCINTEL_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+BASE_URL = os.getenv("DOCINTEL_BASE_URL", "http://127.0.0.1:8003").rstrip("/")
 SAMPLE_DIR = Path(os.getenv("SAMPLE_DOCS_DIR", r"E:\localAI\agents\AI_TASK\sample_docs"))
 TRUTH_PATH = Path(os.getenv("SOURCE_OF_TRUTH_PATH", str(SAMPLE_DIR / "source_of_truth.json")))
 POLL_TIMEOUT_S = float(os.getenv("DOCINTEL_POLL_TIMEOUT_S", "360.0"))

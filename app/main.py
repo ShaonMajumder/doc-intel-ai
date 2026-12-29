@@ -232,7 +232,7 @@ def observability_ui():
 <html><head><meta charset="utf-8"><title>Observability</title>
 <style>body{font-family:system-ui,sans-serif;margin:24px;background:#0f172a;color:#e2e8f0}
 pre{background:#1e293b;padding:16px;border-radius:8px;overflow:auto}</style></head>
-<body><h2>doc-intel-ai Observability (:8000 / :8080 / :8081)</h2>
+<body><h2>doc-intel-ai Observability (:8003 / :8080 / :8081)</h2>
 <button onclick="load()">Refresh</button>
 <pre id="out">Loading...</pre>
 <script>
@@ -670,7 +670,7 @@ def admin_restart():
     pid = os.getpid()
 
     host = os.getenv("UVICORN_HOST", "127.0.0.1")
-    port = os.getenv("UVICORN_PORT", "8000")
+    port = os.getenv("UVICORN_PORT", "8003")
 
     cmd = (
         f"timeout /t 1 /nobreak >nul & "

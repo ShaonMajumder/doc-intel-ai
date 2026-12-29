@@ -163,13 +163,13 @@ set "LLM_EMBEDDING_URL=http://127.0.0.1:%EMBED_PORT%/v1"
 
 :embed_done
 echo.
-echo [5/5] Starting FastAPI server on http://127.0.0.1:8000 ...
-echo       UI:      http://127.0.0.1:8000/
-echo       Swagger: http://127.0.0.1:8000/docs
+echo [5/5] Starting FastAPI server on http://127.0.0.1:8003 ...
+echo       UI:      http://127.0.0.1:8003/
+echo       Swagger: http://127.0.0.1:8003/docs
 echo       Press Ctrl+C to stop.
 echo.
 
-".venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+".venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8003 --reload
 if errorlevel 1 goto :err_server
 goto :end
 

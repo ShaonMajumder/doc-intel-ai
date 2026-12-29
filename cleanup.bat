@@ -52,8 +52,8 @@ set /p "START_SRV=Start FastAPI without --reload now? [Y/N]: "
 if /i "%START_SRV%"=="Y" (
     set "LLM_PRIMARY_URL=http://127.0.0.1:8080/v1"
     set "LLM_CODER_URL=http://127.0.0.1:8080/v1"
-    echo [6/6] Starting FastAPI server on http://127.0.0.1:8000 ...
-    ".venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+    echo [6/6] Starting FastAPI server on http://127.0.0.1:8003 ...
+    ".venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8003
 ) else (
     echo [6/6] Cleanup and DB init complete. Run uvicorn manually when ready.
     pause

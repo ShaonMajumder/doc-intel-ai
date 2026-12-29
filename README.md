@@ -4,9 +4,9 @@ Local-first AI Document Intelligence System that turns messy invoices, scans, sp
 
 ## Demo & How to Run
 
-1. Start the stack with `run_project.bat` (launches `:8080` chat, `:8081` embeddings, and `:8000` FastAPI).
+1. Start the stack with `run_project.bat` (launches `:8080` chat, `:8081` embeddings, and `:8003` FastAPI).
 
-2. Open `http://127.0.0.1:8000/` for the user panel UI. or run
+2. Open `http://127.0.0.1:8003/` for the user panel UI. or run
 
    ```bash
    cd frontend
@@ -73,7 +73,7 @@ Went local-first instead of wiring up every cloud/external service from the prom
 | **Storage & Search** | SQLite + FTS5 (`app/db.py`, `search_index.py`) | PostgreSQL or MongoDB | Single-file DB with `.bak` snapshots, keyword/semantic/hybrid search, no server daemon. |
 | **Jobs** | Background worker + `/reprocess` (`worker.py`) | Redis / BullMQ | Good enough for local runs and SSE progress without running Redis. |
 | **Eval & Logs** | `observability.jsonl`, `pytest`, `scripts/evaluate.py` | Automated tests & eval report | Tracks runs, `golden_invoices.json`, and latency gates in-repo. |
-| **Scripts** | `run_project.bat`, `cleanup.bat`, `requirements.txt` | Repo & setup docs | Brings up `.venv`, `:8080`, `:8081`, and `:8000`, and resets DB/uploads cleanly. |
+| **Scripts** | `run_project.bat`, `cleanup.bat`, `requirements.txt` | Repo & setup docs | Brings up `.venv`, `:8080`, `:8081`, and `:8003`, and resets DB/uploads cleanly. |
 
 ---
 
@@ -177,7 +177,7 @@ Went local-first instead of wiring up every cloud/external service from the prom
 * **Validation & Review Workflow:** Detects missing fields, numeric/total mismatches (`TOTAL_MISMATCH`), and duplicate invoices (`DUPLICATE_FILE`, `DUPLICATE_INVOICE`), flagging records with `needs_review`.
 * **Multi-Tier Semantic Search & Filtering:** SQLite FTS5 keyword search, semantic search, and hybrid search modes with status, review-state, and similarity-floor (`SEMANTIC_MIN_SCORE`) filters. Embeddings track backend provenance (`api:<model>`, `st:<model>`, or `hash-fallback-v1`) in `document_embeddings`.
 * **Dropzone-First UI (`app/static/index.html`):** Drag-and-drop file staging (Upload/Clear controls appear only when files are staged), automatic inspection of the last uploaded document on completion, local image previews, structured Task 2 extraction cards, **Verify OCR** / **Show OCR Text** drawer, **Show JSON / Hide JSON** toggle drawer, stale-panel clearing on empty searches, and topbar **Clean** / **Restart** admin controls.
-* **Next.js Task 6 Frontend (`frontend/`):** App Router + TypeScript console (`http://127.0.0.1:3000`) proxying `/api/*` and `/health` to FastAPI (`:8000`) with drag-and-drop multi-file upload, 2-second job polling, OCR/JSON toggles, validation error banners, manual correction saving/approval, reprocessing, and hybrid/keyword/semantic search.
+* **Next.js Task 6 Frontend (`frontend/`):** App Router + TypeScript console (`http://127.0.0.1:3000`) proxying `/api/*` and `/health` to FastAPI (`:8003`) with drag-and-drop multi-file upload, 2-second job polling, OCR/JSON toggles, validation error banners, manual correction saving/approval, reprocessing, and hybrid/keyword/semantic search.
 
 ## Prerequisites: Install Tesseract OCR (Windows)
 
@@ -234,7 +234,7 @@ Confirm `tesseract --version` prints the version without errors, and ensure `pyt
 * `app/static/index.html` — Single-file frontend UI.
 * `frontend/` — Next.js (App Router + TypeScript) Task 6 frontend (`package.json`, `next.config.ts`, `src/app/page.tsx`, `src/components/*`, `src/lib/api.ts`, `src/types/document.ts`).
 * `.env.example` — Template configuration copied automatically to `.env` on first run.
-* `run_project.bat` — Bootstraps `.venv` and `.env`, starts `llamafile` chat (`:8080`) and embedding (`:8081`, auto-downloading `bge-small-en-v1.5-q8_0.gguf` if absent), and launches FastAPI (`:8000`).
+* `run_project.bat` — Bootstraps `.venv` and `.env`, starts `llamafile` chat (`:8080`) and embedding (`:8081`, auto-downloading `bge-small-en-v1.5-q8_0.gguf` if absent), and launches FastAPI (`:8003`).
 * `cleanup.bat` — Backs up `data\doc_intelligence.db`, clears DB/WAL files and `data\uploads`, re-initializes schema, and optionally starts `uvicorn` without `--reload`.
 
 ## Running Locally
@@ -252,7 +252,7 @@ This automatically:
 1. Copies `.env.example` to `.env` if `.env` does not already exist (without overwriting existing edits).
 2. Starts `Qwen3.5-2B-Q4_K_M.gguf` on `http://127.0.0.1:8080` for extraction.
 3. Downloads `bge-small-en-v1.5-q8_0.gguf` (\~36 MB) into `E:\localAI\llm\` if missing (using `curl.exe` with size validation) and starts the dedicated embedding server on `http://127.0.0.1:8081` with `--embeddings`.
-4. Starts FastAPI on `http://127.0.0.1:8000`.
+4. Starts FastAPI on `http://127.0.0.1:8003`.
 
 ### 2. Or Start FastAPI Manually in PowerShell
 
@@ -270,12 +270,12 @@ $env:LLM_STREAM = "true"
 $env:LLM_DISABLE_THINKING = "true"
 $env:LLM_MAX_TOKENS = "512"
 $env:LLM_TIMEOUT_SECONDS = "240"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8003
 ```
 
 ### 3. Start the Next.js Frontend (Task 6)
 
-With FastAPI running on `http://127.0.0.1:8000`, install dependencies and start the Next.js dev server (optional `BACKEND_URL` override if not using the default `127.0.0.1:8000`):
+With FastAPI running on `http://127.0.0.1:8003`, install dependencies and start the Next.js dev server (optional `BACKEND_URL` override if not using the default `127.0.0.1:8003`):
 
 ```cmd
 cd frontend
@@ -286,9 +286,9 @@ npm run dev
 ### 4. Open the App
 
 * **Next.js UI (Task 6):** `http://127.0.0.1:3000/`
-* **Static Dropzone UI:** `http://127.0.0.1:8000/` (hard-refresh with `Ctrl+F5` after UI edits)
-* **API Docs:** `http://127.0.0.1:8000/docs`
-* **Health Check:** `http://127.0.0.1:8000/health`
+* **Static Dropzone UI:** `http://127.0.0.1:8003/` (hard-refresh with `Ctrl+F5` after UI edits)
+* **API Docs:** `http://127.0.0.1:8003/docs`
+* **Health Check:** `http://127.0.0.1:8003/health`
 
 ## Clean Reset Between Test Runs
 
@@ -323,7 +323,7 @@ cleanup.bat
 | `LLM_FALLBACK_MODE` | `false` | Set to `true` to bypass LLM calls and use heuristics only |
 | `LLM_DEBUG_LOG` | `true` | Enables JSONL attempt logging |
 | `LLM_DEBUG_LOG_PATH` | `data/llm_debug.jsonl` | Path for LLM diagnostic logs |
-| `BACKEND_URL` | `http://127.0.0.1:8000` | Next.js rewrite target for `/api/*` and `/health` in `frontend/next.config.ts` |
+| `BACKEND_URL` | `http://127.0.0.1:8003` | Next.js rewrite target for `/api/*` and `/health` in `frontend/next.config.ts` |
 
 ## Troubleshooting & Verification
 
@@ -357,13 +357,13 @@ cleanup.bat
 3. **Verify FastAPI semantic search & SQLite backend provenance:**
 
    ```powershell
-   $res = Invoke-RestMethod "http://127.0.0.1:8000/api/search?q=invoice&mode=semantic"
+   $res = Invoke-RestMethod "http://127.0.0.1:8003/api/search?q=invoice&mode=semantic"
    $res | ConvertTo-Json -Depth 4
    
    .\.venv\Scripts\python.exe -c "import sqlite3; c=sqlite3.connect('file:data/doc_intelligence.db?mode=ro', uri=True); print(c.execute('SELECT DISTINCT embed_backend FROM document_embeddings').fetchall())"
    ```
 
-   * Note: `:8000/v1/embeddings` is not a FastAPI route (it returns `404`), and `:8080` (`Qwen3.5-2B`) returns `501` unless started with `--embeddings`. Always point `LLM_EMBEDDING_URL` at `:8081`.
+   * Note: `:8003/v1/embeddings` is not a FastAPI route (it returns `404`), and `:8080` (`Qwen3.5-2B`) returns `501` unless started with `--embeddings`. Always point `LLM_EMBEDDING_URL` at `:8081`.
    * If existing rows still show `hash-fallback-v1`, re-run indexing/backfill after `:8081` is up so they switch to `api:bge-small-en-v1.5`.
 
 ### OCR & LLM Verification
