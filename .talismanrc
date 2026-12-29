@@ -20,7 +20,7 @@ fileignoreconfig:
 - filename: app/services/search_index.py
   checksum: 603bd492df5b1425556bb03f07f474f6540ee1509f4a2c0a850dbec6a1cfa7ec
 - filename: README.md
-  checksum: 7797cd03aa0c24caedacd569b4e5a3a634cc836d3eeaf58cc33b0a3fb128d97e
+  checksum: 5c62be7529c4b1d23fb043e062b1ad0e8ea09ebe514493449a6f99d6405807f5
 - filename: scripts/evaluate.py
   checksum: d56aa181352bfb82ac47d710288ac16d15afbf7d1267f74db87792edb3a0bd78
 - filename: app/static/index.html

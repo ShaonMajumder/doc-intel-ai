@@ -420,15 +420,45 @@ Direct evidence artifacts in this repo:
 .\.venv\Scripts\python.exe -m scripts.evaluate
 ```
 
+### Hybrid Query Verification (`tests/test_hybrid_queries.py`)
+
+Isolates each targeted supplier, USD subtotal, and BDT tax/subtotal/total query into its own test case across both offline SQLite (`TestHybridQueriesOffline`) and live `:8003` (`TestHybridQueriesLive8003`), with `filtered_entity_count`, `filtered_numeric_currency_count`, and `filtered_lexical_count` diagnostics.
+
+* **Offline unit checks (5 per-query tests):**
+
+  ```powershell
+  .\.venv\Scripts\python.exe -m pytest -v -s -rs -o cache_dir=$env:TEMP\pytest_cache tests\test_hybrid_queries.py
+  ```
+
+* **Live `:8003` API checks (5 offline + 5 live per-query tests):**
+
+  ```powershell
+  $env:RUN_LIVE_8003_TESTS = "1"
+  .\.venv\Scripts\python.exe -m pytest -v -s -rs -o cache_dir=$env:TEMP\pytest_cache tests\test_hybrid_queries.py
+  Remove-Item Env:RUN_LIVE_8003_TESTS -ErrorAction SilentlyContinue
+  ```
+
+* **Manual PowerShell hybrid probe against `:8003`:**
+
+  ```powershell
+  $queries = @(
+    'which document supplier is Meghna Enterprise Ltd',
+    'which document has subtotal 1000 USD',
+    'which document has tax 25 BDT',
+    'which document has 250 BDT subtotal',
+    'which document has 275 BDT total'
+  )
+
+  foreach ($q in $queries) {
+    $encoded = [uri]::EscapeDataString($q)
+    $r = Invoke-RestMethod "http://127.0.0.1:8003/api/search?q=$encoded&mode=hybrid"
+    "=== $q (count=$($r.results.Count), filt_nc=$($r.filtered_numeric_currency_count), filt_ent=$($r.filtered_entity_count), filt_lex=$($r.filtered_lexical_count), below=$($r.below_threshold_count)) ==="
+    $r.results | Select-Object filename, score, keyword_score, semantic_score, lexical_overlap | Format-Table -AutoSize
+  }
+  ```
+
 ## Next improvement
-- The accuracy of lexical gate
-- Semantic search
-    Test Cases:
-    ```txt
-    which document has 250 BDT subtotal
-    which document has 275 BDT total
-    which document has tax 25 BDT
-    ```
+- Hybrid entity & lexical gating (`HYBRID_STRICT_ENTITY`, `HYBRID_MIN_LEXICAL`) and per-query verification tests are now in place; continue tuning semantic/lexical scoring for edge-case queries.
 
 ## RAG / Retrieval Scope (My Favorite)
 

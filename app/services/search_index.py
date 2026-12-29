@@ -81,6 +81,19 @@ def _strict_numeric_currency_hybrid() -> bool:
     }
 
 
+def _strict_entity_hybrid() -> bool:
+    return os.getenv("HYBRID_STRICT_ENTITY", "1").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+def _min_hybrid_lexical() -> float:
+    return float(os.getenv("HYBRID_MIN_LEXICAL", "0.34"))
+
+
 def _exclude_failed_by_default() -> bool:
     return os.getenv("SEARCH_EXCLUDE_FAILED", "1").strip().lower() in {
         "1",
@@ -597,8 +610,10 @@ def search_documents(
     mode = (mode or "hybrid").lower()
     min_score = _min_semantic_score()
     hybrid_min_score = _min_hybrid_score()
+    hybrid_min_lexical = _min_hybrid_lexical()
     strict_lexical = _strict_lexical_semantic()
     strict_num_curr = _strict_numeric_currency_hybrid()
+    strict_entity = _strict_entity_hybrid()
     exclude_failed = _exclude_failed_by_default()
 
     sql = """
@@ -672,9 +687,31 @@ def search_documents(
     below_threshold = 0
     filtered_lexical = 0
     filtered_numeric_currency = 0
+    filtered_entity = 0
     q_content_tokens = _content_tokens(q)
     q_num_tokens = {t for t in q_content_tokens if t.isdigit()}
     q_curr_tokens = {t for t in q_content_tokens if t in _CURRENCY_ALIASES.values()}
+    entity_field_words = {
+        "supplier",
+        "vendor",
+        "customer",
+        "invoice",
+        "receipt",
+        "amount",
+        "subtotal",
+        "tax",
+        "total",
+        "currency",
+        "number",
+        "date",
+    }
+    q_entity_tokens = {
+        t for t in q_content_tokens if t not in q_num_tokens and t not in q_curr_tokens and t not in entity_field_words
+    }
+    has_proper_name = bool(re.search(r"\b[A-Z][a-z]{2,}\b", q))
+    is_entity_query = ("supplier" in q_content_tokens or "vendor" in q_content_tokens or has_proper_name) and bool(
+        q_entity_tokens
+    )
 
     for d in docs:
         doc_id = d["id"]
@@ -715,6 +752,14 @@ def search_documents(
                 if missing_num or missing_curr:
                     filtered_numeric_currency += 1
                     continue
+            if strict_entity and q_entity_tokens and not exact_phrase:
+                entity_matched = any(t in c_tokens or t in c_norm for t in q_entity_tokens)
+                if is_entity_query and not entity_matched:
+                    filtered_entity += 1
+                    continue
+                if lex_ratio < hybrid_min_lexical and not entity_matched:
+                    filtered_lexical += 1
+                    continue
             score = 0.55 * kw + 0.45 * sem
             if score < hybrid_min_score and not exact_phrase:
                 below_threshold += 1
@@ -745,10 +790,13 @@ def search_documents(
         "hybrid_min_score": hybrid_min_score,
         "strict_lexical": strict_lexical,
         "strict_numeric_currency_hybrid": strict_num_curr,
+        "strict_entity_hybrid": strict_entity,
+        "hybrid_min_lexical": hybrid_min_lexical,
         "exclude_failed": exclude_failed,
         "below_threshold_count": below_threshold,
         "filtered_lexical_count": filtered_lexical,
         "filtered_numeric_currency_count": filtered_numeric_currency,
+        "filtered_entity_count": filtered_entity,
         "embedding_backend": q_backend,
         "results": scored[:limit],
     }
