@@ -68,6 +68,28 @@ def _min_semantic_score() -> float:
     return float(os.getenv("SEMANTIC_MIN_SCORE", "0.55"))
 
 
+def _min_hybrid_score() -> float:
+    return float(os.getenv("HYBRID_MIN_SCORE", "0.25"))
+
+
+def _strict_numeric_currency_hybrid() -> bool:
+    return os.getenv("HYBRID_STRICT_NUMERIC_CURRENCY", "1").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+def _exclude_failed_by_default() -> bool:
+    return os.getenv("SEARCH_EXCLUDE_FAILED", "1").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
 def _strict_lexical_semantic() -> bool:
     return os.getenv("SEMANTIC_STRICT_LEXICAL", "1").strip().lower() in {"1", "true", "yes", "on"}
 
@@ -574,7 +596,10 @@ def search_documents(
     q = (query or "").strip()
     mode = (mode or "hybrid").lower()
     min_score = _min_semantic_score()
+    hybrid_min_score = _min_hybrid_score()
     strict_lexical = _strict_lexical_semantic()
+    strict_num_curr = _strict_numeric_currency_hybrid()
+    exclude_failed = _exclude_failed_by_default()
 
     sql = """
         SELECT id, filename, file_ext, status, page_count, needs_review,
@@ -586,6 +611,8 @@ def search_documents(
     if status:
         sql += " AND status = ?"
         params.append(status)
+    elif exclude_failed:
+        sql += " AND status != 'failed'"
     if needs_review is not None:
         sql += " AND needs_review = ?"
         params.append(int(needs_review))
@@ -644,13 +671,18 @@ def search_documents(
     scored: list[dict[str, Any]] = []
     below_threshold = 0
     filtered_lexical = 0
+    filtered_numeric_currency = 0
     q_content_tokens = _content_tokens(q)
+    q_num_tokens = {t for t in q_content_tokens if t.isdigit()}
+    q_curr_tokens = {t for t in q_content_tokens if t in _CURRENCY_ALIASES.values()}
 
     for d in docs:
         doc_id = d["id"]
         corpus = _build_corpus(d["filename"], d["raw_text"] or "", d["extracted_json"] or "")
         kw = keyword_scores.get(doc_id, 0.0)
         lex_ratio, exact_phrase = _lexical_overlap(q, corpus)
+        c_tokens = _content_tokens(corpus)
+        c_norm = _normalize_text_for_match(corpus)
 
         sem = 0.0
         backend_used = q_backend
@@ -677,8 +709,15 @@ def search_documents(
                 below_threshold += 1
                 continue
         else:
+            if strict_num_curr and (q_num_tokens or q_curr_tokens):
+                missing_num = any(n not in c_tokens and n not in c_norm for n in q_num_tokens)
+                missing_curr = any(c not in c_tokens and c not in c_norm for c in q_curr_tokens)
+                if missing_num or missing_curr:
+                    filtered_numeric_currency += 1
+                    continue
             score = 0.55 * kw + 0.45 * sem
-            if score <= 0.0:
+            if score < hybrid_min_score and not exact_phrase:
+                below_threshold += 1
                 continue
 
         scored.append(
@@ -703,9 +742,13 @@ def search_documents(
         "query": q,
         "mode": mode,
         "min_score": min_score,
+        "hybrid_min_score": hybrid_min_score,
         "strict_lexical": strict_lexical,
+        "strict_numeric_currency_hybrid": strict_num_curr,
+        "exclude_failed": exclude_failed,
         "below_threshold_count": below_threshold,
         "filtered_lexical_count": filtered_lexical,
+        "filtered_numeric_currency_count": filtered_numeric_currency,
         "embedding_backend": q_backend,
         "results": scored[:limit],
     }
