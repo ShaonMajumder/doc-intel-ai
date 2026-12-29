@@ -690,7 +690,31 @@ def search_documents(
     filtered_entity = 0
     q_content_tokens = _content_tokens(q)
     q_num_tokens = {t for t in q_content_tokens if t.isdigit()}
-    q_curr_tokens = {t for t in q_content_tokens if t in _CURRENCY_ALIASES.values()}
+    currency_allowlist = {
+        "bdt",
+        "usd",
+        "eur",
+        "gbp",
+        "inr",
+        "cad",
+        "aud",
+        "jpy",
+        "cny",
+        "sgd",
+        "aed",
+        "sar",
+        "chf",
+        "hkd",
+        "nzd",
+        "krw",
+        "thb",
+        "myr",
+    }
+    q_curr_tokens = {
+        _CURRENCY_ALIASES.get(t, t)
+        for t in q_content_tokens
+        if t in _CURRENCY_ALIASES or (re.fullmatch(r"[a-z]{3}", t) and t in currency_allowlist)
+    }
     entity_field_words = {
         "supplier",
         "vendor",
@@ -716,6 +740,18 @@ def search_documents(
     for d in docs:
         doc_id = d["id"]
         corpus = _build_corpus(d["filename"], d["raw_text"] or "", d["extracted_json"] or "")
+        extracted_currency = ""
+        raw_extracted_json = d["extracted_json"]
+        if raw_extracted_json:
+            try:
+                parsed_ext = json.loads(raw_extracted_json)
+                if isinstance(parsed_ext, dict):
+                    raw_curr = parsed_ext.get("currency")
+                    if isinstance(raw_curr, str) and raw_curr.strip():
+                        curr_key = raw_curr.strip().lower()
+                        extracted_currency = _CURRENCY_ALIASES.get(curr_key, curr_key)
+            except (TypeError, ValueError):
+                extracted_currency = ""
         kw = keyword_scores.get(doc_id, 0.0)
         lex_ratio, exact_phrase = _lexical_overlap(q, corpus)
         c_tokens = _content_tokens(corpus)
@@ -749,7 +785,10 @@ def search_documents(
             if strict_num_curr and (q_num_tokens or q_curr_tokens):
                 missing_num = any(n not in c_tokens and n not in c_norm for n in q_num_tokens)
                 missing_curr = any(c not in c_tokens and c not in c_norm for c in q_curr_tokens)
-                if missing_num or missing_curr:
+                structured_curr_mismatch = bool(
+                    q_curr_tokens and (not extracted_currency or extracted_currency not in q_curr_tokens)
+                )
+                if missing_num or missing_curr or structured_curr_mismatch:
                     filtered_numeric_currency += 1
                     continue
             if strict_entity and q_entity_tokens and not exact_phrase:

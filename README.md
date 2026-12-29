@@ -37,6 +37,19 @@ Imagine a company handling thousands of invoices, receipts, scanned PDFs, phone 
 * **Frontend Status:** The static `index.html` dropzone UI is fully operational and production-grade for demo workflows; the Next.js (`frontend/`) app is implemented, **but is not yet production-ready or optimized** due to time constraints.
 * **Database, Vector Indexing & Caching:** Indexing and retrieval are already implemented locally via SQLite + FTS5 and `document_embeddings` vector storage. Migrating to PostgreSQL, a dedicated external vector database, and Redis caching/queueing is optional future scaling work that can be wired up if given additional time.
 
+## Release Summary (2026-12-29)
+
+Today's release (`b8db7b34`, building on the Dec 29 retrieval & port-8003 commits) focuses on **port standardization, hybrid search gating, and reproducible query verification**:
+
+* **Port & Runtime Alignment (`47f7c5e1`):** Switched the default FastAPI port from `8000` to `8003` across `app/main.py`, `run_project.bat`, `cleanup.bat`, Next.js config/UI, E2E tests, and `README.md`.
+* **Search & Gating Pipeline (`014543a3`, `3f3a55e7`, `78996cb8`, `b8db7b34`):**
+  * Filtered question boilerplate tokens from lexical overlap.
+  * Normalized numeric/currency tokens and lowered the `SEMANTIC_MIN_SCORE` default.
+  * Tuned the hybrid score floor and added numeric/currency gating (`HYBRID_STRICT_NUMERIC_CURRENCY`, `SEARCH_EXCLUDE_FAILED`).
+  * Added hybrid entity/lexical gates (`HYBRID_STRICT_ENTITY`, `HYBRID_MIN_LEXICAL`, `HYBRID_MIN_SCORE`) in `app/services/search_index.py`.
+  * Parsed `extracted_json` currency safely in `search_documents()` and expanded `q_curr_tokens` with a 3-letter ISO currency allowlist (`usd`, `eur`, `gbp`, `inr`, etc.) plus `_CURRENCY_ALIASES` so `subtotal <n> <CCY>` excludes missing/null or conflicting structured currency records (verified by `test_subtotal_300_usd_excludes_missing_currency`).
+* **Verification & Guardrails (`b8db7b34`):** Added per-query offline and live `:8003` verification tests in `tests/test_hybrid_queries.py` (including the missing-currency `subtotal 300 USD` regression test), documented the PowerShell probe and `pytest` commands in `README.md`, and updated `.talismanrc` checksums.
+
 ## Audit Against Assignment Criteria
 
 | Task | Requirement | Evidence in Archive | Status & Notes |

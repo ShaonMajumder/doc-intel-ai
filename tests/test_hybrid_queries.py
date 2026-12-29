@@ -51,6 +51,12 @@ EXPECTED_CASES: list[dict[str, object]] = [
         "expected_files": {"receipt_scanned_like.pdf"},
         "forbidden_files": {"corrupted_invoice.pdf", "invoice_valid.csv"},
     },
+    {
+        "slug": "subtotal_300_usd_excludes_missing_currency",
+        "query": "which document has subtotal 300 USD",
+        "expected_files": {"invoice_poor_quality.jpg"},
+        "forbidden_files": {"corrupted_invoice.pdf", "invoice_missing_fields.csv"},
+    },
 ]
 
 _LIVE_ENABLED = os.getenv("RUN_LIVE_8003_TESTS", "").strip() in {"1", "true", "yes", "on"}
@@ -212,7 +218,45 @@ class _BaseHybridQueryCase(unittest.TestCase):
                     }
                 ),
             ),
-            ("doc-6", "corrupted_invoice.pdf", ".pdf", "failed", 0, 0, "", "{}"),
+            (
+                "doc-6",
+                "invoice_poor_quality.jpg",
+                ".jpg",
+                "completed",
+                1,
+                1,
+                "INV5006 Bengal Cloud Services subtotal 300.0 tax 120.0 total 920.0 USD",
+                json.dumps(
+                    {
+                        "invoice_number": "INV5006",
+                        "supplier_name": "Bengal Cloud Services",
+                        "subtotal": 300.0,
+                        "tax": 120.0,
+                        "total": 920.0,
+                        "currency": "USD",
+                    }
+                ),
+            ),
+            (
+                "doc-7",
+                "invoice_missing_fields.csv",
+                ".csv",
+                "completed",
+                1,
+                1,
+                "INV-5004 Karnaphuli Parts subtotal 300.0 tax 30.0 total null",
+                json.dumps(
+                    {
+                        "invoice_number": "INV-5004",
+                        "supplier_name": "Karnaphuli Parts",
+                        "subtotal": 300.0,
+                        "tax": 30.0,
+                        "total": None,
+                        "currency": None,
+                    }
+                ),
+            ),
+            ("doc-8", "corrupted_invoice.pdf", ".pdf", "failed", 0, 0, "", "{}"),
         ]
 
         for doc_id, filename, ext, status, pages, review, raw_text, extracted_json in docs:
