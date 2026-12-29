@@ -14,7 +14,14 @@ import httpx
 
 from app.services.observability import obs
 
-_TOKEN_RE = re.compile(r"[a-z0-9_-]{2,}", re.IGNORECASE)
+_TOKEN_RE = re.compile(r"[a-z0-9_.-]{2,}|৳", re.IGNORECASE)
+_NUM_TOKEN_RE = re.compile(r"^\d+(?:\.\d+)?$")
+_CURRENCY_ALIASES = {
+    "bdt": "bdt",
+    "৳": "bdt",
+    "taka": "bdt",
+    "tk": "bdt",
+}
 _STOPWORDS = {
     "a",
     "an",
@@ -58,7 +65,7 @@ def _embed_api_key() -> str:
 
 
 def _min_semantic_score() -> float:
-    return float(os.getenv("SEMANTIC_MIN_SCORE", "0.72"))
+    return float(os.getenv("SEMANTIC_MIN_SCORE", "0.55"))
 
 
 def _strict_lexical_semantic() -> bool:
@@ -82,18 +89,46 @@ def _stable_bucket(key: str, dims: int) -> int:
     return int.from_bytes(digest, "little") % dims
 
 
+def _canonical_token(tok: str) -> str:
+    t = (tok or "").strip().lower().strip("._-")
+    if not t:
+        return ""
+    if t in _CURRENCY_ALIASES:
+        return _CURRENCY_ALIASES[t]
+    if _NUM_TOKEN_RE.match(t):
+        try:
+            val = float(t)
+            if math.isfinite(val):
+                return str(int(val)) if val.is_integer() else f"{val:g}"
+        except ValueError:
+            pass
+    return t
+
+
+def _normalize_text_for_match(text: str) -> str:
+    s = re.sub(r"\s+", " ", (text or "").strip().lower())
+    s = re.sub(r"\b(?:taka|tk)\b|৳", " bdt ", s)
+    s = re.sub(r"\b(\d+)\.0+\b", r"\1", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def _tokenize(text: str) -> list[str]:
-    return [t.lower() for t in _TOKEN_RE.findall(text or "")]
+    out: list[str] = []
+    for raw in _TOKEN_RE.findall(text or ""):
+        tok = _canonical_token(raw)
+        if tok:
+            out.append(tok)
+    return out
 
 
 def _content_tokens(text: str) -> set[str]:
-    return {t for t in _tokenize(text) if t not in _STOPWORDS and len(t) >= 2}
+    return {t for t in _tokenize(text) if t not in _STOPWORDS and (len(t) >= 2 or t.isdigit())}
 
 
 def _lexical_overlap(query: str, corpus: str) -> tuple[float, bool]:
     """Return (ratio_of_query_content_tokens_present, exact_phrase_match)."""
-    q_norm = re.sub(r"\s+", " ", (query or "").strip().lower())
-    c_norm = re.sub(r"\s+", " ", (corpus or "").lower())
+    q_norm = _normalize_text_for_match(query)
+    c_norm = _normalize_text_for_match(corpus)
     exact_phrase = bool(q_norm and len(q_norm) >= 4 and q_norm in c_norm)
 
     q_tokens = _content_tokens(query)
@@ -474,8 +509,21 @@ def _fts_scores(
     if not terms or not allowed_ids:
         return {}
 
+    expanded_terms: list[str] = []
+    seen_terms: set[str] = set()
+    for t in terms:
+        variants = [t]
+        if t == "bdt":
+            variants.extend(["bdt", "taka", "tk", "৳"])
+        elif t.isdigit():
+            variants.extend([t, f"{t}.0", f"{t}.00"])
+        for v in variants:
+            if v not in seen_terms:
+                seen_terms.add(v)
+                expanded_terms.append(v)
+
     scores: dict[str, float] = {}
-    fts_query = " OR ".join(f'"{t}"' for t in terms)
+    fts_query = " OR ".join(f'"{t}"' for t in expanded_terms)
     try:
         rows = conn.execute(
             """
